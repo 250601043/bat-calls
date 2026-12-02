@@ -42,12 +42,14 @@ def run(images):
 
 def predict(data):
     model.eval()
-    truth, guesses = [], []
+    truth, guesses, loss = [], [], 0
     with torch.no_grad():
         for images, target, hour in data:
+            scores = run(images)
+            loss += loss_function(scores, target.to(device)).item() * len(target)
             truth += target.tolist()
-            guesses += (run(images).softmax(1).cpu() * clock[hour]).topk(2).indices.tolist()
-    return np.array(truth), np.array(guesses)
+            guesses += (scores.softmax(1).cpu() * clock[hour]).topk(2).indices.tolist()
+    return np.array(truth), np.array(guesses), loss / len(truth)
 
 
 def accuracy(truth, guesses, n):
@@ -79,11 +81,11 @@ for fold in folds:
             loss.backward()
             optimizer.step()
         scheduler.step()
-        truth, guesses = predict(train)
+        truth, guesses, train_loss = predict(train)
         train_accuracy = accuracy(truth, guesses, 1)
-        truth, guesses = predict(val)
-        history.append((epoch + 1, train_accuracy, accuracy(truth, guesses, 1)))
-        print(f"{name}, epoch {epoch + 1}: train accuracy {train_accuracy:.3f}, validation accuracy {accuracy(truth, guesses, 1):.3f}, within two guesses {accuracy(truth, guesses, 2):.3f}", flush=True)
+        truth, guesses, val_loss = predict(val)
+        history.append((epoch + 1, train_loss, val_loss))
+        print(f"{name}, epoch {epoch + 1}: train loss {train_loss:.3f}, validation loss {val_loss:.3f}, train accuracy {train_accuracy:.3f}, validation accuracy {accuracy(truth, guesses, 1):.3f}, within two guesses {accuracy(truth, guesses, 2):.3f}", flush=True)
     if fold == 4:
         torch.save(model.state_dict(), "data/model.pt")
     all_truth += truth.tolist()
@@ -103,5 +105,5 @@ ConfusionMatrixDisplay.from_predictions(truth, guesses[:, 0], display_labels=CLA
 plt.title(f"{run_name}: share of each true context per first guess")
 plt.savefig(f"figures/confusion {run_name}.png", bbox_inches="tight")
 history = pd.DataFrame(history, columns=["epoch", "training", "validation"]).groupby("epoch").mean()
-history.plot(marker="o", xticks=history.index, ylabel="accuracy (one guess)", title=f"{run_name}: training and validation accuracy, mean over the folds")
+history.plot(marker="o", xticks=history.index, ylabel="loss (cross-entropy)", title=f"{run_name}: training and validation loss of the network (sound only), mean over the folds")
 plt.savefig(f"figures/learning {run_name}.png", bbox_inches="tight")
