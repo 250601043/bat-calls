@@ -1,12 +1,14 @@
+import os
 import random
 import sys
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
 import torchvision
-from sklearn.metrics import classification_report, confusion_matrix
+from sklearn.metrics import ConfusionMatrixDisplay, classification_report, confusion_matrix
 from torch.utils.data import DataLoader, TensorDataset
 
 CLASSES = ["Biting", "Feeding", "Fighting", "Mating protest", "Sleeping"]
@@ -52,8 +54,9 @@ def accuracy(truth, guesses, n):
     return (truth[:, None] == guesses[:, :n]).any(1).mean()
 
 
-folds = [-1] if "test" in sys.argv else range(5)
-all_truth, all_guesses = [], []
+run_name = "test days" if "test" in sys.argv else "cross-validation"
+folds = [-1] if run_name == "test days" else range(5)
+all_truth, all_guesses, history = [], [], []
 for fold in folds:
     name = "test days" if fold == -1 else f"fold {fold + 1}"
     rows = (y.fold >= 0) & (y.fold != fold)
@@ -77,9 +80,10 @@ for fold in folds:
             optimizer.step()
         scheduler.step()
         truth, guesses = predict(train)
-        print(f"{name}, epoch {epoch + 1}: train accuracy {accuracy(truth, guesses, 1):.3f}", end=", ")
+        train_accuracy = accuracy(truth, guesses, 1)
         truth, guesses = predict(val)
-        print(f"held-out accuracy {accuracy(truth, guesses, 1):.3f}, within two guesses {accuracy(truth, guesses, 2):.3f}", flush=True)
+        history.append((epoch + 1, train_accuracy, accuracy(truth, guesses, 1)))
+        print(f"{name}, epoch {epoch + 1}: train accuracy {train_accuracy:.3f}, held-out accuracy {accuracy(truth, guesses, 1):.3f}, within two guesses {accuracy(truth, guesses, 2):.3f}", flush=True)
     all_truth += truth.tolist()
     all_guesses += guesses.tolist()
 
@@ -91,3 +95,11 @@ print(f"one guess: model {accuracy(truth, guesses, 1):.3f}, blind guess {counts[
 print(f"two guesses: model {accuracy(truth, guesses, 2):.3f}, blind guess {counts[:2].sum() / len(truth):.3f}")
 for i, name in enumerate(CLASSES):
     print(f"{name} within two guesses: {accuracy(truth[truth == i], guesses[truth == i], 2):.3f}")
+
+os.makedirs("figures", exist_ok=True)
+ConfusionMatrixDisplay.from_predictions(truth, guesses[:, 0], display_labels=CLASSES, normalize="true", values_format=".2f", cmap="Blues", xticks_rotation=30)
+plt.title(f"{run_name}: share of each true context per first guess")
+plt.savefig(f"figures/confusion {run_name}.png", bbox_inches="tight")
+history = pd.DataFrame(history, columns=["epoch", "train", "held-out"]).groupby("epoch").mean()
+history.plot(marker="o", xticks=history.index, ylabel="accuracy (one guess)", title=f"{run_name}: mean over the folds")
+plt.savefig(f"figures/learning {run_name}.png", bbox_inches="tight")
