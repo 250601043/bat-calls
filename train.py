@@ -20,11 +20,12 @@ x = torch.from_numpy(np.load("data/x.npy"))
 y = pd.read_csv("data/y.csv")
 labels = torch.tensor(y.label.to_numpy())
 hours = torch.tensor(y.hour.to_numpy())
+lengths = torch.tensor(y.length.to_numpy())
 
 
 def loader(rows, train):
     rows = torch.tensor(rows.to_numpy())
-    return DataLoader(TensorDataset(x[rows], labels[rows], hours[rows]), batch_size=64, shuffle=train)
+    return DataLoader(TensorDataset(x[rows], labels[rows], hours[rows], lengths[rows]), batch_size=64, shuffle=train)
 
 
 def blank_strips(images):
@@ -44,9 +45,9 @@ def predict(data):
     model.eval()
     truth, guesses = [], []
     with torch.no_grad():
-        for images, target, hour in data:
+        for images, target, hour, length in data:
             truth += target.tolist()
-            guesses += (run(images).softmax(1).cpu() * clock[hour]).topk(2).indices.tolist()
+            guesses += (run(images).softmax(1).cpu() * clock[hour] * ruler[length]).topk(2).indices.tolist()
     return np.array(truth), np.array(guesses)
 
 
@@ -64,6 +65,8 @@ for fold in folds:
     val = loader(y.fold == fold, False)
     clock = pd.crosstab(y.hour[rows], y.label[rows]) + 1
     clock = torch.tensor((clock / clock.sum()).to_numpy())
+    ruler = pd.crosstab(y.length[rows], y.label[rows]) + 1
+    ruler = torch.tensor((ruler / ruler.sum()).to_numpy())
     model = torchvision.models.resnet18(weights="IMAGENET1K_V1")
     model.fc = nn.Linear(512, len(CLASSES))
     model.to(device)
@@ -73,7 +76,7 @@ for fold in folds:
 
     for epoch in range(4):
         model.train()
-        for images, target, _ in train:
+        for images, target, _, _ in train:
             loss = loss_function(run(blank_strips(images)), target.to(device))
             optimizer.zero_grad()
             loss.backward()
