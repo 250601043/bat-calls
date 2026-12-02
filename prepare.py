@@ -32,7 +32,7 @@ if __name__ == "__main__":
     extra = (data.label == 4).sum() - (data.label == 2).sum()
     data = data.drop(data[data.label == 4].sample(extra, random_state=0).index).reset_index(drop=True)
 
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(max_workers=8) as pool:
         x = list(pool.map(spectrogram, data["File name"], data["Start sample"], data["End sample"], chunksize=64))
     np.save("data/x.npy", np.stack(x))
     data[["label", "fold", "hour", "length"]].to_csv("data/y.csv", index=False)
