@@ -6,7 +6,7 @@ The student driving this repo is new to deep learning and must be able to explai
 
 ## How to work here
 
-- Keep everything as simple as possible: three short scripts, no comments or docstrings in the code, no extra files or folders. Exceptions the student asked for: `rapor.docx` (2026-11-14), `heatmap.py` and `figures/` (2026-12-02).
+- Keep everything as simple as possible: three short scripts, no comments or docstrings in the code, no extra files or folders. Exceptions the student asked for: `rapor.docx` (2026-11-14), `heatmap.py` and `figures/` (2026-12-02), `sunum.pptx` (2026-12-02).
 - One problem at a time. After a run, say in plain language what the problem is, offer 2-3 fixes with their trade-offs and a recommendation, then stop. **The student chooses the fix.** Don't apply fixes that weren't chosen, and don't combine several changes in one step.
 - Explain in the chat, not in the code. Never fake results; say when a difference is too small to mean anything.
 - Compare fixes on the cross-validation score only (one run of `train.py` takes about 13 minutes; it took 27 minutes with 4-second pictures and 72 minutes with ResNet50 on top, rows 17 and 18, 67 minutes with CNN10, row 22, and 48 minutes without the max-pool, row 28). The test days are used once, at the very end. (In the end they were looked at five times: rows 6, 7, 13, 20 and 36 of the log. Any new fix must be judged on cross-validation, not on the test days.)
@@ -20,6 +20,7 @@ The student driving this repo is new to deep learning and must be able to explai
 - `heatmap.py`: Grad-CAM for the model of fold 5 on its 6,558 held-out calls: which parts of the picture pushed the network (sound only, without the clock) toward its first guess. Measured at the output of ResNet18's third block and stretched back to 128x256. Writes `figures/heatmaps/average.png` (average picture and average heatmap per context) and 4 random examples per context.
 
 - `rapor.docx`: the project report in Turkish (written from this log on 2026-11-14 for the course rubric, 3 pages on A4; updated on 2026-12-02 with rows 21-36, now 4 pages: noise filter, the experiments that brought no gain, Bayesian optimisation, early stopping, mixup, the same-days check and the final test-day numbers of row 36). It is in the repository because the student asked for it (2026-11-14), as an exception to "no extra files".
+- `sunum.pptx`: the presentation in Turkish for 2026-12-15 (36 slides with speaker notes, split into sections by the five obstacles; made from this log and the figures on 2026-12-02). In the repository because the student asked for it (2026-12-02).
 
 Up to row 7 of the log the folds mixed days from all months, so a held-out day had neighbouring days in training and the cross-validation score (0.720) was far above the test score (0.607). Since row 8 a held-out fold is a block of about 60 consecutive days, which is closer to the test days. Scores from row 8 on are not comparable with rows 0-7. Cross-validation is for comparing fixes, not a prediction of the test score.
 
