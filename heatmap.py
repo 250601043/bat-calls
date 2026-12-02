@@ -8,7 +8,7 @@ import torch.nn as nn
 import torchvision
 
 CLASSES = ["Biting", "Feeding", "Fighting", "Mating protest", "Sleeping"]
-EXTENT = [0, 2, 0, 62.5]
+EXTENT = [0, 2, 0, 31.25]
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 y = pd.read_csv("data/y.csv")
