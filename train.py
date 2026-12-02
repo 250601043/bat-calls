@@ -69,6 +69,7 @@ for fold in folds:
     ruler = torch.tensor((ruler / ruler.sum()).to_numpy())
     model = torchvision.models.resnet18(weights="IMAGENET1K_V1")
     model.fc = nn.Linear(512, len(CLASSES))
+    model.maxpool = nn.Identity()
     model.to(device)
     loss_function = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)

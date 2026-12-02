@@ -18,6 +18,7 @@ labels = y.label.to_numpy()[rows]
 
 model = torchvision.models.resnet18()
 model.fc = nn.Linear(512, len(CLASSES))
+model.maxpool = nn.Identity()
 model.load_state_dict(torch.load("data/model.pt"))
 model.to(device).eval()
 features = nn.Sequential(*list(model.children())[:-3])
