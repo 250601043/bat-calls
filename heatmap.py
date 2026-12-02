@@ -8,7 +8,7 @@ import torch.nn as nn
 import torchvision
 
 CLASSES = ["Biting", "Feeding", "Fighting", "Mating protest", "Sleeping"]
-EXTENT = [0, 2, 0, 31.25]
+EXTENT = [0, 2, 0, 62.5]
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
 y = pd.read_csv("data/y.csv")
@@ -18,7 +18,6 @@ labels = y.label.to_numpy()[rows]
 
 model = torchvision.models.resnet18()
 model.fc = nn.Linear(512, len(CLASSES))
-model.maxpool = nn.Identity()
 model.load_state_dict(torch.load("data/model.pt"))
 model.to(device).eval()
 features = nn.Sequential(*list(model.children())[:-3])
