@@ -5,11 +5,11 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
+import torchvision
 from sklearn.metrics import classification_report, confusion_matrix
 from torch.utils.data import DataLoader, TensorDataset
 
 CLASSES = ["Biting", "Feeding", "Fighting", "Mating protest", "Sleeping"]
-WEIGHTS = "https://zenodo.org/records/3987831/files/Cnn10_mAP=0.380.pth?download=1"
 device = "cuda" if torch.cuda.is_available() else "cpu"
 random.seed(0)
 torch.manual_seed(0)
@@ -33,40 +33,9 @@ def blank_strips(images):
     return images
 
 
-class Block(nn.Module):
-    def __init__(self, inputs, outputs):
-        super().__init__()
-        self.conv1 = nn.Conv2d(inputs, outputs, 3, padding=1, bias=False)
-        self.bn1 = nn.BatchNorm2d(outputs)
-        self.conv2 = nn.Conv2d(outputs, outputs, 3, padding=1, bias=False)
-        self.bn2 = nn.BatchNorm2d(outputs)
-
-    def forward(self, features):
-        features = self.bn1(self.conv1(features)).relu()
-        features = self.bn2(self.conv2(features)).relu()
-        return nn.functional.avg_pool2d(features, 2)
-
-
-class Cnn10(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.conv_block1 = Block(1, 64)
-        self.conv_block2 = Block(64, 128)
-        self.conv_block3 = Block(128, 256)
-        self.conv_block4 = Block(256, 512)
-        self.fc1 = nn.Linear(512, 512)
-        self.fc = nn.Linear(512, len(CLASSES))
-
-    def forward(self, features):
-        features = self.conv_block4(self.conv_block3(self.conv_block2(self.conv_block1(features))))
-        features = features.mean(3)
-        features = features.max(2).values + features.mean(2)
-        return self.fc(self.fc1(features).relu())
-
-
 def run(images):
     images = images.to(device).float() / 40 + 1
-    return model(images[:, None].transpose(2, 3))
+    return model(images[:, None].repeat(1, 3, 1, 1))
 
 
 def predict(data):
@@ -92,8 +61,8 @@ for fold in folds:
     val = loader(y.fold == fold, False)
     clock = pd.crosstab(y.hour[rows], y.label[rows]) + 1
     clock = torch.tensor((clock / clock.sum()).to_numpy())
-    model = Cnn10()
-    model.load_state_dict(torch.hub.load_state_dict_from_url(WEIGHTS, map_location="cpu")["model"], strict=False)
+    model = torchvision.models.resnet18(weights="IMAGENET1K_V1")
+    model.fc = nn.Linear(512, len(CLASSES))
     model.to(device)
     loss_function = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
