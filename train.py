@@ -84,6 +84,8 @@ for fold in folds:
         truth, guesses = predict(val)
         history.append((epoch + 1, train_accuracy, accuracy(truth, guesses, 1)))
         print(f"{name}, epoch {epoch + 1}: train accuracy {train_accuracy:.3f}, held-out accuracy {accuracy(truth, guesses, 1):.3f}, within two guesses {accuracy(truth, guesses, 2):.3f}", flush=True)
+    if fold == 4:
+        torch.save(model.state_dict(), "data/model.pt")
     all_truth += truth.tolist()
     all_guesses += guesses.tolist()
 
